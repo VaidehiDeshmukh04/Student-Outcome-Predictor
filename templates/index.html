@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Risk Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #eef1f5; --card: #ffffff; --ink: #14243b; --muted: #5d6b7e;
+    --line: #d5dce6; --blue: #2a4fd6; --blue-soft: #e4eafc;
+    --safe: #17825a; --safe-soft: #dff3ea; --risk: #c2362b; --risk-soft: #fbe5e2;
+    --track: #dde3ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0e1623; --card: #172235; --ink: #e8edf5; --muted: #9aa9bd;
+      --line: #2a3a52; --blue: #7f9bff; --blue-soft: #1f2e57;
+      --safe: #4fd6a0; --safe-soft: #12372b; --risk: #ff8a7f; --risk-soft: #46211e;
+      --track: #263650;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 48px 24px 64px; }
+  h1, h2 {
+    font-family: "Bricolage Grotesque", "Hanken Grotesk", system-ui, sans-serif;
+    margin: 0; letter-spacing: -0.02em;
+  }
+  header { max-width: 640px; margin-bottom: 36px; }
+  h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 800; line-height: 1.05; }
+  header p { color: var(--muted); font-size: 1.05rem; margin: 14px 0 0; }
+  .layout { display: grid; grid-template-columns: 1fr 340px; gap: 28px; align-items: start; }
+  @media (max-width: 880px) { .layout { grid-template-columns: 1fr; } }
+  form { display: grid; gap: 20px; }
+  fieldset {
+    border: 1px solid var(--line); border-radius: 14px; background: var(--card);
+    padding: 22px 24px 24px; margin: 0;
+  }
+  legend {
+    font-family: "Bricolage Grotesque", sans-serif; font-weight: 600;
+    font-size: 1.1rem; padding: 0 8px; margin-left: -8px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px 20px; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; font-weight: 500; font-size: .92rem; }
+  .hint { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; margin-top: 1px; }
+  input[type="number"], select {
+    width: 100%; margin-top: 6px; padding: 11px 12px; font: inherit;
+    color: var(--ink); background: var(--paper);
+    border: 1px solid var(--line); border-radius: 8px;
+  }
+  input:focus-visible, select:focus-visible, button:focus-visible {
+    outline: 3px solid var(--blue); outline-offset: 2px;
+  }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer;
+    padding: 13px 24px; border-radius: 10px; border: 1px solid transparent;
+  }
+  .primary { background: var(--blue); color: #fff; }
+  @media (prefers-color-scheme: dark) { .primary { color: #0e1623; } }
+  .primary:disabled { opacity: .6; cursor: wait; }
+  .ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .ghost:hover { border-color: var(--blue); }
+  aside { position: sticky; top: 24px; }
+  @media (max-width: 880px) { aside { position: static; } }
+  .result {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 24px; text-align: center;
+  }
+  .result h2 { font-size: 1.1rem; text-align: left; }
+  .gauge { width: 100%; max-width: 260px; margin: 18px auto 0; display: block; }
+  .gauge .bg { stroke: var(--track); }
+  .gauge .fg { stroke: var(--blue); transition: stroke-dashoffset .8s ease, stroke .3s; }
+  .pct {
+    font-family: "Bricolage Grotesque", sans-serif; font-size: 2.8rem;
+    font-weight: 800; line-height: 1; margin-top: -46px; position: relative;
+  }
+  .caption { color: var(--muted); font-size: .85rem; margin-top: 6px; }
+  .verdict {
+    display: inline-block; margin-top: 18px; padding: 7px 16px;
+    border-radius: 999px; font-weight: 600; font-size: .95rem;
+    background: var(--blue-soft); color: var(--blue);
+  }
+  .verdict.safe { background: var(--safe-soft); color: var(--safe); }
+  .verdict.risk { background: var(--risk-soft); color: var(--risk); }
+  .note { color: var(--muted); font-size: .85rem; margin: 18px 0 0; text-align: left; }
+  .error {
+    margin-top: 16px; padding: 10px 12px; border-radius: 8px;
+    background: var(--risk-soft); color: var(--risk); font-size: .9rem; text-align: left;
+  }
+  .error[hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) { .gauge .fg { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Is this student on track?</h1>
+    <p>Enter a student's background, habits and grades. The model estimates the chance they are at risk, so advisors can reach out early.</p>
+  </header>
+
+  <div class="layout">
+    <form id="form" novalidate>
+      <fieldset>
+        <legend>Background</legend>
+        <div class="grid">
+          <label>Scholarship
+            <select name="scholarship" required>
+              <option value="0">No</option>
+              <option value="1">Yes</option>
+            </select>
+          </label>
+          <label>High school GPA
+            <span class="hint">Scale 0 to 4</span>
+            <input type="number" name="high_school_gpa" step="0.01" min="0" placeholder="3.40" required>
+          </label>
+          <label>Admission score
+            <input type="number" name="admission_score" step="0.1" min="0" placeholder="75" required>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Weekly habits</legend>
+        <div class="grid">
+          <label>Attendance
+            <span class="hint">Percent of classes attended</span>
+            <input type="number" name="attendance_pct" step="0.1" min="0" max="100" placeholder="88" required>
+          </label>
+          <label>Study hours
+            <span class="hint">Per week</span>
+            <input type="number" name="study_hours_week" step="0.5" min="0" placeholder="14" required>
+          </label>
+          <label>Part-time job hours
+            <span class="hint">Per week</span>
+            <input type="number" name="part_time_job_hours" step="0.5" min="0" placeholder="8" required>
+          </label>
+          <label>Learning portal logins
+            <span class="hint">Per week</span>
+            <input type="number" name="lms_logins_week" step="1" min="0" placeholder="9" required>
+          </label>
+          <label>Stress index
+            <input type="number" name="stress_index" step="0.1" min="0" placeholder="5.5" required>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Academic record</legend>
+        <div class="grid">
+          <label>Semester 1 GPA
+            <input type="number" name="sem1_gpa" step="0.01" min="0" placeholder="3.10" required>
+          </label>
+          <label>Semester 1 credits passed
+            <span class="hint">Percent</span>
+            <input type="number" name="sem1_credits_passed_pct" step="0.1" min="0" max="100" placeholder="92" required>
+          </label>
+          <label>Semester 2 GPA
+            <input type="number" name="sem2_gpa" step="0.01" min="0" placeholder="3.00" required>
+          </label>
+          <label>Final GPA
+            <input type="number" name="final_gpa" step="0.01" min="0" placeholder="3.05" required>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button type="submit" class="primary" id="submit">Check risk</button>
+        <button type="button" class="ghost" id="example">Fill example</button>
+        <button type="reset" class="ghost" id="reset">Clear</button>
+      </div>
+    </form>
+
+    <aside>
+      <section class="result" aria-live="polite">
+        <h2>Result</h2>
+        <svg class="gauge" viewBox="0 0 200 110" role="img" aria-label="Risk gauge">
+          <path class="bg" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke-width="16" stroke-linecap="round"/>
+          <path class="fg" id="arc" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke-width="16" stroke-linecap="round"
+                stroke-dasharray="251.33" stroke-dashoffset="251.33"/>
+        </svg>
+        <div class="pct" id="pct">–</div>
+        <div class="caption">chance of being at risk</div>
+        <div class="verdict" id="verdict">Waiting for input</div>
+        <div class="error" id="error" hidden></div>
+        <p class="note">A screening aid, not a decision. Use it alongside an advisor's judgment.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const form = document.getElementById("form");
+  const arc = document.getElementById("arc");
+  const pct = document.getElementById("pct");
+  const verdict = document.getElementById("verdict");
+  const errorBox = document.getElementById("error");
+  const submit = document.getElementById("submit");
+  const ARC_LEN = 251.33;
+
+  const example = {
+    scholarship: 0, high_school_gpa: 3.2, admission_score: 72, attendance_pct: 78,
+    study_hours_week: 10, part_time_job_hours: 15, lms_logins_week: 6,
+    stress_index: 7, sem1_gpa: 1.8, sem1_credits_passed_pct: 55,
+    sem2_gpa: 1.5, final_gpa: 1.6
+  };
+
+  function resetResult() {
+    arc.style.strokeDashoffset = ARC_LEN;
+    arc.style.stroke = "";
+    pct.textContent = "–";
+    verdict.textContent = "Waiting for input";
+    verdict.className = "verdict";
+    errorBox.hidden = true;
+  }
+
+  document.getElementById("example").addEventListener("click", () => {
+    for (const [k, v] of Object.entries(example)) form.elements[k].value = v;
+  });
+  form.addEventListener("reset", resetResult);
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    errorBox.hidden = true;
+
+    if (!form.checkValidity()) {
+      errorBox.textContent = "Fill in every field to get a prediction.";
+      errorBox.hidden = false;
+      form.reportValidity();
+      return;
+    }
+
+    submit.disabled = true;
+    submit.textContent = "Checking…";
+    try {
+      const res = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(new FormData(form)))
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Something went wrong.");
+
+      arc.style.strokeDashoffset = ARC_LEN * (1 - data.probability);
+      arc.style.stroke = data.at_risk ? "var(--risk)" : "var(--safe)";
+      pct.textContent = data.percent + "%";
+      verdict.textContent = data.label;
+      verdict.className = "verdict " + (data.at_risk ? "risk" : "safe");
+      if (window.matchMedia("(max-width: 880px)").matches) {
+        document.querySelector(".result").scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    } catch (err) {
+      errorBox.textContent = err.message;
+      errorBox.hidden = false;
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "Check risk";
+    }
+  });
+</script>
+</body>
+</html>
