@@ -1,8 +1,7 @@
-flask
-gunicorn
-# Pinned to the version your logistic.pkl was trained with (1.6.1)
-scikit-learn
-numpy
-scipy
-pandas
-joblib
+flask==3.0.3
+gunicorn==22.0.0
+scikit-learn==1.6.1
+numpy==2.2.6
+scipy==1.15.3
+pandas==2.2.3
+joblib==1.4.2
